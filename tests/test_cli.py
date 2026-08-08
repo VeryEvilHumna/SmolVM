@@ -3496,6 +3496,7 @@ class TestCliStart:
         out = capsys.readouterr().out
         assert "codex" in out
         assert "claude" in out
+        assert "opencode" in out
         assert "claude-code" not in out
         assert "\n  env" not in out
         assert "\n  file" not in out
@@ -3533,6 +3534,21 @@ class TestCliStart:
         assert ret == 0
         out = capsys.readouterr().out
         assert "start" in out
+
+    def test_opencode_preset_help_lists_start_action(self, capsys: pytest.CaptureFixture) -> None:
+        """`smolvm opencode --help` should expose the `start` action."""
+        ret = main(["opencode", "--help"])
+        assert ret == 0
+        out = capsys.readouterr().out
+        assert "start" in out
+
+    def test_opencode_start_help_resolves(self, capsys: pytest.CaptureFixture) -> None:
+        """`smolvm opencode start --help` should parse and reference the preset."""
+        ret = main(["opencode", "start", "--help"])
+        assert ret == 0
+        out = capsys.readouterr().out
+        assert "--name" in out
+        assert "--memory" in out
 
     def test_unknown_preset_errors(self, capsys: pytest.CaptureFixture) -> None:
         """An unknown preset name should fail at Click parse time."""

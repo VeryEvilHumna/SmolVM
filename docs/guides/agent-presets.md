@@ -17,6 +17,7 @@ smolvm claude start --name claude-work
 smolvm pi start --name pi-work
 smolvm hermes start --name hermes-work
 smolvm openclaw start --name openclaw-work
+smolvm opencode start --name opencode-work
 ```
 
 Each command accepts sandbox options such as `--mount`, `--memory`, and `--disk-size`. Add `--no-attach` if you want to start the sandbox without opening the agent session.
@@ -34,4 +35,4 @@ Presets copy only the configuration they need where possible. Review what you pu
 
 ## Implementation notes
 
-The command registry is in [`src/smolvm/presets/__init__.py`](../../src/smolvm/presets/__init__.py). Each preset declares its installer, forwarded environment variables, and copied files: [Codex](../../src/smolvm/presets/codex.py), [Claude Code](../../src/smolvm/presets/claude_code.py), [Pi](../../src/smolvm/presets/pi.py), [Hermes](../../src/smolvm/presets/hermes.py), and [OpenClaw](../../src/smolvm/presets/openclaw.py). Preset behavior, including [Hermes coverage](../../tests/test_presets.py#L470-L502), is in [`tests/test_presets.py`](../../tests/test_presets.py).
+The command registry is in [`src/smolvm/presets/__init__.py`](../../src/smolvm/presets/__init__.py). Each preset declares its installer, forwarded environment variables, and copied files: [Codex](../../src/smolvm/presets/codex.py), [Claude Code](../../src/smolvm/presets/claude_code.py), [Pi](../../src/smolvm/presets/pi.py), [Hermes](../../src/smolvm/presets/hermes.py), [OpenClaw](../../src/smolvm/presets/openclaw.py), and [opencode](../../src/smolvm/presets/opencode.py). Preset behavior, including [Hermes coverage](../../tests/test_presets.py#L470-L502), is in [`tests/test_presets.py`](../../tests/test_presets.py).

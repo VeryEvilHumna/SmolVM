@@ -28,6 +28,7 @@ from smolvm.presets import (
     GIT_HOST_CONFIGS,
     HERMES_PRESET,
     OPENCLAW_PRESET,
+    OPENCODE_PRESET,
     PI_PRESET,
     HostConfigCopy,
     HostKeychainSecret,
@@ -71,7 +72,14 @@ class TestRegistry:
     """Built-in preset registration."""
 
     def test_builtin_presets_registered(self) -> None:
-        assert preset_names() == ["claude-code", "codex", "hermes", "openclaw", "pi"]
+        assert preset_names() == [
+            "claude-code",
+            "codex",
+            "hermes",
+            "openclaw",
+            "opencode",
+            "pi",
+        ]
 
     def test_list_presets_sorted_by_name(self) -> None:
         names = [p.name for p in list_presets()]
@@ -81,6 +89,7 @@ class TestRegistry:
             "claude-code",
             "hermes",
             "openclaw",
+            "opencode",
             "pi",
         }
 
@@ -99,8 +108,14 @@ class TestRegistry:
     def test_get_preset_returns_hermes(self) -> None:
         assert get_preset("hermes") is HERMES_PRESET
 
+    def test_get_preset_returns_opencode(self) -> None:
+        assert get_preset("opencode") is OPENCODE_PRESET
+
     def test_unknown_preset_lists_available(self) -> None:
-        with pytest.raises(KeyError, match="Available: claude-code, codex, hermes, openclaw, pi"):
+        with pytest.raises(
+            KeyError,
+            match="Available: claude-code, codex, hermes, openclaw, opencode, pi",
+        ):
             get_preset("nonexistent")
 
 
@@ -465,6 +480,46 @@ class TestOpenClawPreset:
 
     def test_openclaw_no_keychain_secrets(self) -> None:
         assert OPENCLAW_PRESET.host_keychain_secrets == ()
+
+
+class TestOpenCodePreset:
+    """opencode preset wires up the right keys, paths, and install command."""
+
+    def test_opencode_preset_shape(self) -> None:
+        assert OPENCODE_PRESET.name == "opencode"
+        assert OPENCODE_PRESET.aliases == ()
+        assert OPENCODE_PRESET.launch_command == "opencode"
+        assert OPENCODE_PRESET.host_env_vars == ("ANTHROPIC_API_KEY", "OPENAI_API_KEY")
+
+    def test_opencode_copies_auth_json(self) -> None:
+        pairs = [(cfg.host_path, cfg.guest_path) for cfg in OPENCODE_PRESET.host_configs]
+        assert pairs == [
+            ("~/.local/share/opencode/auth.json", "/root/.local/share/opencode/auth.json")
+        ]
+
+    def test_opencode_auth_json_is_mode_restricted(self) -> None:
+        cfg = OPENCODE_PRESET.host_configs[0]
+        assert cfg.file_mode == 0o600
+        assert cfg.required is False
+        assert cfg.transform is None
+        assert cfg.include_patterns == ()
+        assert cfg.exclude_patterns == ()
+
+    def test_opencode_install_runs_npm_install(self) -> None:
+        assert "opencode-ai" in OPENCODE_PRESET.install_script
+        assert "npm install -g" in OPENCODE_PRESET.install_script
+
+    def test_opencode_setup_uses_node20_bootstrap(self) -> None:
+        from smolvm.presets._scripts import NODE20_BOOTSTRAP
+
+        assert OPENCODE_PRESET.setup_script == NODE20_BOOTSTRAP
+
+    def test_opencode_no_keychain_secrets(self) -> None:
+        assert OPENCODE_PRESET.host_keychain_secrets == ()
+
+    def test_opencode_no_env_hint_mentions_connect(self) -> None:
+        assert OPENCODE_PRESET.no_env_hint is not None
+        assert "/connect" in OPENCODE_PRESET.no_env_hint
 
 
 class TestHermesPreset:

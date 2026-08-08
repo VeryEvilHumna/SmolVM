@@ -3596,6 +3596,7 @@ def _command_name_from_argv(args: Sequence[str]) -> str:
         "claude",
         "openclaw",
         "hermes",
+        "opencode",
         "pi",
     }:
         if tokens[0] == "image" and tokens[1] == "ls":
