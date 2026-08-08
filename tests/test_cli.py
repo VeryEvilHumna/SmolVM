@@ -3631,6 +3631,39 @@ class TestCliStart:
         assert completed.returncode == 0
         assert str(local_bin / "claude") in completed.stdout
 
+    def test_launch_snippet_falls_back_to_direct_command_when_ssh_not_probed(
+        self, tmp_path: Path
+    ) -> None:
+        """When _ssh_attach_command raises (SSH client not probed — install-at-boot
+        path waits on vsock), _exec_launch_command must fall back to
+        _ssh_direct_command so the attach prompt still opens a TTY. Regression for
+        'Cannot build interactive SSH command: SSH client is not initialized'."""
+        from smolvm.cli.main import _exec_launch_command
+
+        captured: list[list[str]] = []
+
+        class _StubSshVm:
+            def _ssh_attach_command(self) -> list[str]:
+                raise RuntimeError("SSH client is not initialized")
+
+            def _ssh_direct_command(self) -> list[str]:
+                return ["ssh", "-p", "2200", "root@127.0.0.1"]
+
+        def fake_run(*args: object, **_kwargs: object) -> MagicMock:
+            captured.append(args[0])  # type: ignore[arg-type]
+            result = MagicMock()
+            result.returncode = 0
+            return result
+
+        with patch("smolvm.cli.main.subprocess.run", side_effect=fake_run):
+            _exec_launch_command(_StubSshVm(), "opencode")
+
+        cmd = captured[0]
+        assert "-t" in cmd
+        assert cmd[-1].endswith("exec opencode")
+        # Used the direct command, not the attach (which raised).
+        assert "root@127.0.0.1" in cmd
+
     def test_top_level_help_lists_canonical_claude_only(
         self,
         capsys: pytest.CaptureFixture,
@@ -3686,7 +3719,7 @@ class TestCliStart:
             vm_name="sbx-codex",
             name_prefix="codex",
             os=GuestOS.UBUNTU,
-            backend="qemu",
+            backend=None,
             qemu_machine="q35",
             memory=2048,
             disk_size_mib=8192,
@@ -3945,27 +3978,58 @@ class TestCliStart:
         assert kwargs["disk_size_mib"] == 16384
 
     @patch("smolvm.images.published.is_preset_published", return_value=False)
+    @patch("smolvm.cli.main._apply_preset_with_progress")
     @patch("smolvm.facade._build_auto_config")
     @patch("smolvm.facade.SmolVM")
-    def test_start_rejects_non_qemu_backend(
+    def test_start_accepts_firecracker_backend(
+        self,
+        mock_vm_cls: MagicMock,
+        mock_build_auto_config: MagicMock,
+        mock_apply: MagicMock,
+        _mock_is_published: MagicMock,
+    ) -> None:
+        """Install-at-boot path accepts --backend firecracker (ubuntu has a
+        published firecracker base image), passing it through to
+        _build_auto_config instead of rejecting it as the old qemu-only
+        guard did.
+
+        Forces is_preset_published=False so the install-at-boot fallback
+        runs (codex now has firecracker/qemu/libkrun published images,
+        which would otherwise take the fast path on Linux).
+        """
+        config = MagicMock(vm_id="sbx-codex")
+        mock_build_auto_config.return_value = (config, "/tmp/id_ed25519")
+        vm = self._make_vm_mock("sbx-codex")
+        mock_vm_cls.return_value = vm
+        mock_apply.return_value = {
+            "preset": "codex",
+            "copied_configs": [],
+            "injected_env_keys": [],
+        }
+
+        ret = main(["codex", "start", "--name", "sbx-codex", "--backend", "firecracker"])
+
+        assert ret == 0
+        kwargs = mock_build_auto_config.call_args.kwargs
+        assert kwargs["backend"] == "firecracker"
+
+    @patch("smolvm.images.published.is_preset_published", return_value=False)
+    @patch("smolvm.facade._build_auto_config")
+    @patch("smolvm.facade.SmolVM")
+    def test_start_rejects_vz_backend(
         self,
         mock_vm_cls: MagicMock,
         mock_build_auto_config: MagicMock,
         _mock_is_published: MagicMock,
         capsys: pytest.CaptureFixture,
     ) -> None:
-        """Install-at-boot path rejects non-qemu backends.
-
-        Forces is_preset_published=False so the install-at-boot fallback
-        runs (codex now has firecracker/qemu/libkrun published images,
-        which would otherwise take the fast path on Linux). The rejection
-        only fires when neither path is available.
-        """
-        ret = main(["codex", "start", "--backend", "firecracker"])
+        """Install-at-boot path rejects vz — ubuntu has no vz kernel build."""
+        ret = main(["codex", "start", "--backend", "vz"])
 
         assert ret == 2
         err = capsys.readouterr().err
-        assert "requires --backend qemu" in err
+        assert "can't run preset" in err
+        assert "--backend qemu" in err
         # Nothing should have started.
         mock_build_auto_config.assert_not_called()
         mock_vm_cls.assert_not_called()

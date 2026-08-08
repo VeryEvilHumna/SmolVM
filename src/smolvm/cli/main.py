@@ -1687,14 +1687,18 @@ def _run_start(args: SimpleNamespace) -> int:
         ):
             return _run_start_with_published_image(args, preset)
 
-    backend = args.backend or "qemu"
-    if backend != "qemu":
-        # Built-in presets target the ubuntu cloud image, which only boots on
-        # qemu in this codebase. Fail loudly rather than silently downgrade.
+    backend = args.backend
+    # ubuntu has published base kernels for qemu/firecracker/libkrun only;
+    # vz has no ubuntu kernel build. None lets _build_auto_config honor
+    # SMOLVM_BACKEND / auto-selection, matching the published fast path.
+    if backend not in (None, "qemu", "firecracker", "libkrun"):
         return _emit_cli_error(
             command_name,
             2,
-            ValueError(f"Preset {preset.name!r} requires --backend qemu (got {backend!r})."),
+            ValueError(
+                f"Backend {backend!r} can't run preset {preset.name!r}; re-run"
+                f" with --backend qemu, --backend firecracker, or --backend libkrun."
+            ),
             json_output=args.json,
         )
 
@@ -1865,7 +1869,16 @@ def _exec_launch_command(vm: object, launch_command: str) -> int:
     from smolvm.facade import SmolVM
 
     _vm: SmolVM = vm  # type: ignore[assignment]
-    cmd = list(_vm._ssh_attach_command())
+    # The install-at-boot path waits on the resolved control channel
+    # (vsock on firecracker), so the SSH client may not be probed yet.
+    # Fall back to the non-probing direct command and let OpenSSH retry
+    # the connection itself — same approach `smolvm sandbox ssh` uses
+    # when the SDK can't pre-warm the channel.
+    try:
+        base_cmd = list(_vm._ssh_attach_command())
+    except Exception:
+        base_cmd = list(_vm._ssh_direct_command())
+    cmd = base_cmd
     # Insert -t before user@host so OpenSSH allocates a TTY for the remote
     # command. Source profile.d so injected env vars (API keys) are visible
     # to the harness, then exec to keep signal handling clean.
