@@ -2354,7 +2354,10 @@ class SmolVM:
     def attach_shell(self, *, timeout: float = _DEFAULT_RUN_READY_TIMEOUT) -> int:
         """Open an interactive shell over the resolved control channel."""
         channel = self._ensure_shell_control(timeout=timeout)
-        return int(channel.attach_terminal())  # type: ignore[attr-defined]
+        user = getattr(self, "_ssh_user", None) or "root"
+        home = "/root" if user == "root" else f"/home/{user}"
+        env = {"HOME": home, "USER": user, "LOGNAME": user}
+        return int(channel.attach_terminal(cwd=home, env=env))  # type: ignore[attr-defined]
 
     def _ssh_attach_command(self) -> list[str]:
         """Return an interactive SSH command using the resolved ready endpoint."""

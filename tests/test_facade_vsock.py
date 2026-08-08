@@ -125,7 +125,7 @@ def test_attach_shell_uses_vsock_terminal_not_ssh(
         "wait_ready",
         lambda self, timeout=60.0, interval=0.1: None,
     )
-    monkeypatch.setattr(RustHttpVsockChannel, "attach_terminal", lambda self: 7)
+    monkeypatch.setattr(RustHttpVsockChannel, "attach_terminal", lambda self, **kw: 7)
 
     def _fail_ssh(self, timeout: float, *, as_control: bool = False) -> None:
         raise AssertionError("attach_shell must not wait for SSH")

@@ -34,7 +34,7 @@ import sys
 import tarfile
 import time
 import urllib.parse
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -739,7 +739,12 @@ class RustHttpVsockChannel:
             stderr=str(resp.get("stderr", "")),
         )
 
-    def attach_terminal(self) -> int:
+    def attach_terminal(
+        self,
+        *,
+        cwd: str | None = None,
+        env: Mapping[str, str] | None = None,
+    ) -> int:
         self._require_feature("fast shell access", "terminal")
         max_frame_bytes = self._limit_bytes(
             "terminal_frame_bytes",
@@ -760,8 +765,8 @@ class RustHttpVsockChannel:
                 "rows": rows,
                 "cols": cols,
                 "term": os.environ.get("TERM") or "xterm-256color",
-                "cwd": None,
-                "env": {},
+                "cwd": cwd,
+                "env": dict(env) if env else {},
             }
             sock.sendall(json.dumps(request).encode("utf-8") + b"\n")
             response = json.loads(_read_socket_line(sock))
