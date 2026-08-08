@@ -4306,6 +4306,15 @@ class TestPublishedImageLaunchPath:
             assert "console=" not in result
             assert "8250.nr_uarts=0" in result
 
+    def test_published_boot_args_covers_every_shipped_preset(self) -> None:
+        from smolvm.cli.main import _PUBLISHED_IMAGE_BOOT_ARGS
+
+        for preset in ("openclaw", "codex", "claude-code", "hermes", "pi", "opencode"):
+            for vmm in ("firecracker", "qemu", "libkrun"):
+                assert (preset, vmm) in _PUBLISHED_IMAGE_BOOT_ARGS, (
+                    f"missing boot-args entry for {preset}/{vmm}"
+                )
+
     @patch("smolvm.cli.main.platform.system", return_value="Linux")
     @patch(
         "smolvm.cli.main._PUBLISHED_IMAGE_BOOT_ARGS",

@@ -1438,7 +1438,7 @@ _PUBLISHED_BOOT_ARGS_BY_VMM: dict[Vmm, str] = {
 }
 _PUBLISHED_IMAGE_BOOT_ARGS: dict[tuple[str, Vmm], str] = {
     (preset, vmm): args
-    for preset in ("openclaw", "codex", "claude-code", "hermes", "pi")
+    for preset in ("openclaw", "codex", "claude-code", "hermes", "pi", "opencode")
     for vmm, args in _PUBLISHED_BOOT_ARGS_BY_VMM.items()
 }
 

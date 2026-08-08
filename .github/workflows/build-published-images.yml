@@ -463,7 +463,7 @@ jobs:
         arch: [amd64, arm64]
         # "ubuntu" is the bare base image (no preset install) — gives
         # firecracker a raw-ext4 Ubuntu for `create --os ubuntu`.
-        preset: [codex, claude-code, hermes, pi, ubuntu]
+        preset: [codex, claude-code, hermes, pi, ubuntu, opencode]
         os: [ubuntu, alpine]
         # Phase 1 of the Alpine rollout (#264) excludes hermes — its
         # ``[all]`` extras pull manylinux2014 wheels that don't have
@@ -475,6 +475,8 @@ jobs:
           - preset: hermes
             os: alpine
           - preset: ubuntu
+            os: alpine
+          - preset: opencode
             os: alpine
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     timeout-minutes: 20

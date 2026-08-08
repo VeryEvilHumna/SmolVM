@@ -171,6 +171,15 @@ case "$PRESET" in
     '
     ;;
 
+  opencode)
+    chroot "$MNT" "$SHELL_BIN" -c '
+      set -euo pipefail
+      npm install -g --silent opencode-ai
+      npm cache clean --force >/dev/null 2>&1 || true
+      rm -rf /root/.npm /root/.cache /tmp/*
+    '
+    ;;
+
   ubuntu)
     # Bare Ubuntu image: nothing to install on top of the base rootfs. The
     # shared finalize below (install /init + bake the guest agent) is all it
