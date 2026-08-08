@@ -19,11 +19,47 @@ from __future__ import annotations
 from smolvm.presets._scripts import NODE20_BOOTSTRAP, npm_install_global
 from smolvm.presets._types import HostConfigCopy, Preset
 
+OPENCODE_CONFIG_INCLUDE_PATTERNS: tuple[str, ...] = (
+    "opencode.json",
+    "opencode.jsonc",
+    "tui.json",
+    "tui.jsonc",
+    "*.md",
+    "agents",
+    "agents/**",
+    "commands",
+    "commands/**",
+    "modes",
+    "modes/**",
+    "plugins",
+    "plugins/**",
+    "skills",
+    "skills/**",
+    "themes",
+    "themes/**",
+    "tools",
+    "tools/**",
+)
+
+OPENCODE_CONFIG_EXCLUDE_PATTERNS: tuple[str, ...] = (
+    ".gitignore",
+    "node_modules",
+    "node_modules/**",
+    "package.json",
+    "package-lock.json",
+)
+
 OPENCODE_HOST_CONFIGS: tuple[HostConfigCopy, ...] = (
     HostConfigCopy(
         host_path="~/.local/share/opencode/auth.json",
         guest_path="/root/.local/share/opencode/auth.json",
         file_mode=0o600,
+    ),
+    HostConfigCopy(
+        host_path="~/.config/opencode",
+        guest_path="/root/.config/opencode",
+        include_patterns=OPENCODE_CONFIG_INCLUDE_PATTERNS,
+        exclude_patterns=OPENCODE_CONFIG_EXCLUDE_PATTERNS,
     ),
 )
 

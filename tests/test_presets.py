@@ -494,7 +494,11 @@ class TestOpenCodePreset:
     def test_opencode_copies_auth_json(self) -> None:
         pairs = [(cfg.host_path, cfg.guest_path) for cfg in OPENCODE_PRESET.host_configs]
         assert pairs == [
-            ("~/.local/share/opencode/auth.json", "/root/.local/share/opencode/auth.json")
+            (
+                "~/.local/share/opencode/auth.json",
+                "/root/.local/share/opencode/auth.json",
+            ),
+            ("~/.config/opencode", "/root/.config/opencode"),
         ]
 
     def test_opencode_auth_json_is_mode_restricted(self) -> None:
@@ -504,6 +508,33 @@ class TestOpenCodePreset:
         assert cfg.transform is None
         assert cfg.include_patterns == ()
         assert cfg.exclude_patterns == ()
+
+    def test_opencode_config_dir_forwarded(self) -> None:
+        cfg = OPENCODE_PRESET.host_configs[1]
+        assert cfg.host_path == "~/.config/opencode"
+        assert cfg.guest_path == "/root/.config/opencode"
+        assert cfg.required is False
+        assert cfg.file_mode is None
+        assert cfg.transform is None
+
+    def test_opencode_config_dir_includes_user_config_files(self) -> None:
+        cfg = OPENCODE_PRESET.host_configs[1]
+        for name in ("opencode.json", "opencode.jsonc", "tui.json", "tui.jsonc", "*.md"):
+            assert name in cfg.include_patterns
+        for name in ("agents", "commands", "modes", "skills", "themes", "tools"):
+            assert name in cfg.include_patterns
+            assert f"{name}/**" in cfg.include_patterns
+
+    def test_opencode_config_dir_excludes_npm_noise(self) -> None:
+        cfg = OPENCODE_PRESET.host_configs[1]
+        for name in (
+            "node_modules",
+            "node_modules/**",
+            "package.json",
+            "package-lock.json",
+            ".gitignore",
+        ):
+            assert name in cfg.exclude_patterns
 
     def test_opencode_install_runs_npm_install(self) -> None:
         assert "opencode-ai" in OPENCODE_PRESET.install_script
