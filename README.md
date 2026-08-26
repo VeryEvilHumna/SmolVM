@@ -1,3 +1,7 @@
+## Archived 
+
+I have migrated to [microsandboxes](https://microsandbox.dev/) and no longer interested in supporting this fork as msb has much more mature ecosystem around it (they have SDK with batteries included, I don't have to manually implement primitive features such as disk resizing). I did plan on making the PR's to upstream, but I'm not ready to respond to code reviews
+
 <div align="center">
 
 # SmolVM
